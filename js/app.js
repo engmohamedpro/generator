@@ -57,9 +57,10 @@
       document.querySelector('details').open = true;
       return;
     }
+    select.add(new Option('Choose a season', ''));
     for (const s of list) select.add(new Option(s, s));
     select.disabled = false;
-    if (!source) loadSeason(list[0]);     // newest season, unless a file was already chosen
+    if (!source) status('Choose a season to generate its players.');
   }
 
   async function readFile(file) {
@@ -241,8 +242,10 @@
       status('Reading ' + file.name + '…');
       const data = await readFile(file);
       source = data; custom = true;
+      const fallback = $('season').value || seasonName(FIRST_SEASON);
+      $('season').value = '';
       const named = /(?<!\d)20\d\d(?!\d)/.exec(file.name);
-      season = named ? named[0] : $('season').value || seasonName(FIRST_SEASON);
+      season = named ? named[0] : fallback;
       await build();
     } catch (e) {
       $('progress').hidden = true;
@@ -252,7 +255,13 @@
 
   $('file').onchange = e => open(e.target.files[0]);
   $('slope').onchange = build;
-  $('season').onchange = () => loadSeason($('season').value);
+  $('season').onchange = () => {
+    if ($('season').value) return loadSeason($('season').value);
+    run++;                                   // back to the placeholder: clear what is shown
+    source = null; players = [];
+    $('results').hidden = true; $('progress').hidden = true;
+    status('Choose a season to generate its players.');
+  };
   const drop = $('drop');
   drop.ondragover = e => { e.preventDefault(); drop.classList.add('over'); };
   drop.ondragleave = () => drop.classList.remove('over');

@@ -4,7 +4,7 @@ A static website that turns a players file (market value, position, age, height,
 Your file is processed in the browser and is never uploaded.
 
 ## Use
-1. Open the website. The newest season loads automatically.
+1. Open the website and choose a season.
 2. Search and inspect players.
 3. Pick a file type and press Preview to read its contents (10 players per page, following your search and filters).
 4. Download the columnar game file, a CSV, or the full JSON.
@@ -12,7 +12,7 @@ Your file is processed in the browser and is never uploaded.
 ## Add a new season
 Upload the new file to the `data` folder with this exact name pattern: `players-2027.json.gz`
 (on GitHub: open `data`, then **Add file > Upload files > Commit changes**).
-The website finds it and makes it the default. Older seasons stay in the Season list.
+The website finds it and adds it to the top of the Season list.
 
 Command line (writes the Brotli `.br` file plus a CSV):
 
