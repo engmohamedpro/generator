@@ -19,7 +19,7 @@
   const FIRST_SEASON = 2026;
   const seasonName = y => String(y);
   const seasonPath = s => 'data/players-' + s + '.json.gz';
-  let season = seasonName(FIRST_SEASON), custom = false;
+  let season = seasonName(FIRST_SEASON);
 
   async function findSeasons() {
     const years = [];
@@ -40,7 +40,7 @@
       if (!response.ok) throw new Error('the file could not be downloaded (' + response.status + ').');
       const data = await readFile(await response.blob());
       if (mine !== run) return;
-      source = data; season = name; custom = false;
+      source = data; season = name;
       await build();
     } catch (e) {
       if (mine !== run) return;
@@ -53,14 +53,13 @@
     const list = await findSeasons();
     const select = $('season');
     if (!list.length) {
-      status('No season file found. Choose a file from your device.');
-      document.querySelector('details').open = true;
+      status('No season file found in the data folder.');
       return;
     }
     select.add(new Option('Choose a season', ''));
     for (const s of list) select.add(new Option(s, s));
     select.disabled = false;
-    if (!source) status('Choose a season to generate its players.');
+    status('Choose a season to generate its players.');
   }
 
   async function readFile(file) {
@@ -93,7 +92,7 @@
     for (const p of players) p.search = fold(p.name + ' ' + p.club);
     $('progress').hidden = true;
     $('results').hidden = false;
-    status('Season ' + season + (custom ? ' (your file)' : '') + ': ' + players.length.toLocaleString() + ' players.');
+    status('Season ' + season + ': ' + players.length.toLocaleString() + ' players.');
     const est = k => players.filter(p => p.estimated.includes(k)).length.toLocaleString();
     $('note').textContent = 'Estimated because missing from your file: value ' + est('value') + ', height ' + est('height') + ', foot ' + est('foot') + ', age ' + est('age') + '.';
     fill($('fpos'), Engine.POSITIONS);
@@ -235,25 +234,6 @@
     save([blob], name, 'application/gzip');
   }
 
-  async function open(file) {
-    if (!file) return;
-    try {
-      run++;
-      status('Reading ' + file.name + '…');
-      const data = await readFile(file);
-      source = data; custom = true;
-      const fallback = $('season').value || seasonName(FIRST_SEASON);
-      $('season').value = '';
-      const named = /(?<!\d)20\d\d(?!\d)/.exec(file.name);
-      season = named ? named[0] : fallback;
-      await build();
-    } catch (e) {
-      $('progress').hidden = true;
-      status('Could not read this file: ' + e.message);
-    }
-  }
-
-  $('file').onchange = e => open(e.target.files[0]);
   $('slope').onchange = build;
   $('season').onchange = () => {
     if ($('season').value) return loadSeason($('season').value);
@@ -262,10 +242,6 @@
     $('results').hidden = true; $('progress').hidden = true;
     status('Choose a season to generate its players.');
   };
-  const drop = $('drop');
-  drop.ondragover = e => { e.preventDefault(); drop.classList.add('over'); };
-  drop.ondragleave = () => drop.classList.remove('over');
-  drop.ondrop = e => { e.preventDefault(); drop.classList.remove('over'); open(e.dataTransfer.files[0]); };
   let timer;
   $('q').oninput = () => { clearTimeout(timer); timer = setTimeout(apply, 200); };
   $('fpos').onchange = $('fnat').onchange = apply;
