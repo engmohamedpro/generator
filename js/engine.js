@@ -402,7 +402,7 @@
     const { v, cols, rows, ...tables } = source;
     return { ...tables, cols: [...cols, ...extra], rows: rows.map(r => {
       const p = byId.get(r[idAt]);
-      return [...r, ...extra.map(k => k in p.attrs ? p.attrs[k] : p[k])];
+      return [...r.map((v, i) => v === null && ['height','foot','role'].includes(source.cols[i]) ? p[source.cols[i]] : v), ...extra.map(k => k in p.attrs ? p.attrs[k] : p[k])];
     }) };
   }
   const ICON_CSV_HEAD = ['id','name','era','nationality','heightCm','foot','weakFoot','position','otherPositions','role','overall','attack','support','defence','goalkeeping', ...ALL, 'estimated'];

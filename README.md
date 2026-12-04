@@ -19,7 +19,7 @@ Command line (writes the Brotli `.br` file plus a CSV):
     node tools/generate.mjs data/players-2026.json.gz out
 
 ## Icons
-The **Icons** tab reads `data/icons.json`: real retired players with name, nationality, era, positions, height and foot,
+The **Icons** tab reads `data/icons.json`: the original list (height and foot estimated) plus real retired players with name, nationality, era, positions, height and foot,
 compiled from general knowledge (check them before release). Ratings and playing styles are editorial estimates.
 Detailed attributes and weak foot are generated. No photos are included.
 

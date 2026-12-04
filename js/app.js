@@ -102,7 +102,7 @@
       source = data;
       players = fresh(Engine.readIcons(data).map(Engine.generateIcon));
       status('Icons: ' + players.length + ' players.');
-      $('note').textContent = 'Names, positions, eras, height, foot, styles and team ratings come from the icons file (ratings and styles are editorial estimates). Detailed attributes and weak foot are generated.';
+      $('note').textContent = 'Names, positions, eras and team ratings come from the icons file. Detailed attributes and weak foot are generated; missing height, foot and style are filled in.';
       show();
     } catch (e) {
       if (mine === run) status('Could not load the icons: ' + e.message);
