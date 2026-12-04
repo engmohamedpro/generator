@@ -4,7 +4,7 @@
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>Talent Loom</title>
-  <link rel="stylesheet" href="style.css?v=4">
+  <link rel="stylesheet" href="style.css?v=5">
 </head>
 <body>
   <header>
@@ -12,11 +12,14 @@
     <p>Turn market values into tactical player attributes. Attributes are generated in your browser.</p>
   </header>
   <main>
+    <nav class="row tabs" aria-label="Player list">
+      <button id="tab-players" aria-pressed="true">Season players</button>
+      <button id="tab-icons" aria-pressed="false">Icons</button>
+    </nav>
+
     <section class="panel" id="loader">
-      <div class="row">
+      <div class="row" id="playeropts">
         <label>Season <select id="season" disabled></select></label>
-      </div>
-      <div class="row">
         <label>Rating for superstars (above €50M)
           <select id="slope">
             <option value="4.4" selected>Realistic (top players about 94)</option>
@@ -54,6 +57,7 @@
         <input type="search" id="q" placeholder="Search player or club" aria-label="Search player or club">
         <select id="fpos" aria-label="Position"><option value="">All positions</option></select>
         <select id="fnat" aria-label="Nationality"><option value="">All nationalities</option></select>
+        <select id="fera" aria-label="Era" hidden><option value="">All eras</option></select>
       </div>
       <div class="layout">
         <div class="panel">
@@ -71,8 +75,8 @@
       </div>
     </section>
   </main>
-  <script src="js/engine.js?v=4"></script>
-  <script src="js/profiles.js?v=4"></script>
-  <script src="js/app.js?v=4"></script>
+  <script src="js/engine.js?v=5"></script>
+  <script src="js/profiles.js?v=5"></script>
+  <script src="js/app.js?v=5"></script>
 </body>
 </html>

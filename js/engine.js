@@ -191,6 +191,7 @@
     const noise = w => (r() + r() - 1) * w;
     const estimated = [];
 
+    const fixed = input.fixed || null;      // icons arrive with their ratings already set
     let age = input.age;
     if (!age) { age = input.valueK ? 25 : 22; estimated.push('age'); }
     let height = input.height;
@@ -208,12 +209,13 @@
 
     let overall = valueRating(valueK, opts.eliteSlope || 4.4) + ageCorrection(age, valueK) + noise(1.4);
     if (profile) overall += profile.ovr || 0;
-    overall = Math.round(clamp(overall, 35, 97));
+    overall = fixed ? fixed.overall : Math.round(clamp(overall, 35, 97));
 
     const inverted = (pos === 'RW' && foot === 'left') || (pos === 'LW' && foot === 'right') ||
                      (pos === 'RM' && foot === 'left') || (pos === 'LM' && foot === 'right');
     let alternates = defaultAlternates(pos, height, foot, r);
-    if (profile && profile.alt) alternates = profile.alt;
+    if (fixed) alternates = fixed.otherPos;
+    else if (profile && profile.alt) alternates = profile.alt;
     else if (pos !== 'GK') estimated.push('otherPositions');
 
     const styles = pos === 'GK' ? GK_ROLES : ROLES[GROUP_OF[pos]];
@@ -274,7 +276,14 @@
     for (const k in style[2]) a[k] += style[2][k] * scale;
     if (profile && profile.d) for (const k in profile.d) a[k] += profile.d[k];
     const raw = Object.assign({}, a);       // pre-compression values drive the four team ratings
-    for (const k of ALL) a[k] = Math.round(clamp(soft(a[k], 82), 1, 99));
+    if (fixed) {       // lean the detail towards the given team ratings
+      if (pos === 'GK') for (const k of GKA) a[k] += (fixed.goalkeeping - overall) * 0.5;
+      else ['attack','support','defence'].forEach((n, i) => {
+        const gap = fixed[n] - (overall + CORE_TARGET[pos][i] + (avg(raw, CORE_W[n]) - overall - BASELINE[pos][i]) * 0.55);
+        for (const k in CORE_W[n]) a[k] += clamp(gap, -14, 14) * 0.5;
+      });
+    }
+    for (const k of ALL) a[k] = Math.round(clamp(soft(a[k], fixed ? 88 : 82), 1, 99));
 
     let weakFoot;
     const wf = r();
@@ -294,6 +303,8 @@
       [attack, support, defence] = core;
       goalkeeping = Math.round((a.reflexes + a.handling + a.gkPositioning) / 3 * 1.7);
     }
+
+    if (fixed) ({ attack, support, defence, goalkeeping } = fixed);
 
     return {
       id: input.id, name: input.name, club: input.club || '', clubId: input.clubId || 0, nat: input.nat || 'Unknown',
@@ -358,6 +369,46 @@
     }).filter(p => p.name);
   }
 
+  /* Reads the icons file: {seasons, positions, countries, cols, rows}. */
+  function readIcons(d) {
+    if (!d || !Array.isArray(d.cols) || !Array.isArray(d.rows)) throw new Error('This is not an icons file (missing "cols" or "rows").');
+    const c = {}; d.cols.forEach((n, i) => c[n] = i);
+    for (const need of ['id','name','ovr','pos','atk','sup','def','gk']) if (!(need in c)) throw new Error('Missing column: ' + need);
+    return d.rows.map(r => {
+      const nats = (r[c.nat] || []).map(i => d.countries[i]);
+      return {
+        id: r[c.id], name: r[c.name], img: r[c.img], era: d.seasons[r[c.season]] || '', nats,
+        nat: nats[0] || 'Unknown', pos: d.positions[r[c.pos]], age: 27, valueK: 0,
+        fixed: { overall: r[c.ovr], otherPos: (r[c.otherPos] || []).map(i => d.positions[i]),
+          attack: r[c.atk], support: r[c.sup], defence: r[c.def], goalkeeping: r[c.gk] }
+      };
+    });
+  }
+  function generateIcon(input) {
+    const p = generate(input, {});
+    p.age = null; p.era = input.era; p.nats = input.nats; p.photo = input.img || null;
+    p.estimated = ['height','foot'];
+    return p;
+  }
+
+  /* The icons file again, with one extra column per new field. Existing columns are unchanged. */
+  function toIconsFile(players, source) {
+    const byId = new Map(players.map(p => [p.id, p]));
+    const idAt = source.cols.indexOf('id');
+    const extra = ['height','foot','weakFoot','role', ...ALL];
+    const { v, cols, rows, ...tables } = source;
+    return { ...tables, cols: [...cols, ...extra], rows: rows.map(r => {
+      const p = byId.get(r[idAt]);
+      return [...r, p.height, p.foot, p.weakFoot, p.role, ...ALL.map(k => p.attrs[k])];
+    }) };
+  }
+  const ICON_CSV_HEAD = ['id','name','era','nationality','heightCm','foot','weakFoot','position','otherPositions','role','overall','attack','support','defence','goalkeeping', ...ALL, 'estimated'];
+  function toIconCSVLines(players) {
+    return [ICON_CSV_HEAD.join(',') + '\n', ...players.map(p => [p.id, p.name, p.era, p.nats.join(' / '), p.height, p.foot, p.weakFoot,
+      p.pos, p.otherPos.join(' '), p.role, p.overall, p.attack, p.support, p.defence, p.goalkeeping,
+      ...ALL.map(k => p.attrs[k]), p.estimated.join(' ')].map(csvCell).join(',') + '\n')];
+  }
+
   /* Columnar game file: one array per field, including one per attribute. */
   function toColumnar(players, source, season) {
     const table = () => { const list = [], m = new Map(); return { list, of(k, v) { if (!m.has(k)) { m.set(k, list.length); list.push(v === undefined ? k : v); } return m.get(k); } }; };
@@ -392,7 +443,7 @@
       ...ALL.map(k => p.attrs[k]), p.estimated.join(' ')].map(csvCell).join(',') + '\n')];
   }
 
-  const api = { generate, readDataset, toColumnar, toCSVLines, valueRating, ALL, GKA, OUTFIELD, GROUPS, POSITIONS };
+  const api = { readIcons, generateIcon, toIconsFile, toIconCSVLines, generate, readDataset, toColumnar, toCSVLines, valueRating, ALL, GKA, OUTFIELD, GROUPS, POSITIONS };
   if (typeof module !== 'undefined' && module.exports) module.exports = api;
   else root.Engine = api;
 })(typeof self !== 'undefined' ? self : this);

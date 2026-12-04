@@ -6,6 +6,7 @@ h1{margin:0;font-size:1.6rem}h1 span{color:var(--accent)}
 header p,.muted{color:var(--muted);margin:4px 0}
 .panel{background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:16px;margin-bottom:16px;min-width:0}
 .row{display:flex;flex-wrap:wrap;gap:10px;align-items:center}
+.tabs{margin-bottom:16px}.tabs button[aria-pressed="true"]{background:var(--accent);color:#06210f;border-color:var(--accent);font-weight:600}
 input,select,button{font:inherit;color:inherit;background:var(--bg);border:1px solid var(--line);border-radius:8px;padding:8px 12px;max-width:100%}
 button{cursor:pointer}button:hover:not(:disabled){border-color:var(--accent)}button:disabled{opacity:.45;cursor:default}
 #exports .primary{background:var(--accent);color:#06210f;border-color:var(--accent);font-weight:600}

@@ -2,10 +2,14 @@
   'use strict';
   const $ = id => document.getElementById(id);
   const PAGE = 50;
-  const COLS = [
+  let COLS;
+  const PLAYER_COLS = [
     ['name','Player'],['pos','Pos'],['age','Age'],['valueK','Value'],['overall','OVR'],
     ['attack','ATT'],['support','SUP'],['defence','DEF'],['goalkeeping','GK']
   ];
+  const ICON_COLS = PLAYER_COLS.map(c => c[0] === 'age' ? ['era','Era'] : c).filter(c => c[0] !== 'valueK');
+  COLS = PLAYER_COLS;
+  let icons = false;
   let run = 0;
   let source = null, players = [], view = [], page = 0, sortKey = 'overall', sortDir = -1, selected = null;
 
@@ -72,8 +76,56 @@
     return JSON.parse(await new Response(stream).text());
   }
 
+  const fresh = list => { for (const p of list) p.search = fold(p.name + ' ' + p.club); return list; };
+
+  function show() {
+    $('results').hidden = false;
+    columnar = null;
+    fill($('fpos'), Engine.POSITIONS);
+    fill($('fnat'), [...new Set(players.map(p => p.nat))].sort());
+    fill($('fera'), [...new Set(players.map(p => p.era).filter(Boolean))].sort());
+    $('fera').hidden = !icons;
+    selected = null;
+    $('detail').replaceChildren(el('p', 'Select a player to see all attributes.', 'muted'));
+    apply();
+  }
+
+  async function loadIcons() {
+    const mine = ++run;
+    $('results').hidden = true; $('progress').hidden = true;
+    status('Loading icons…');
+    try {
+      const response = await fetch('data/icons.json', { cache: 'no-cache' });
+      if (!response.ok) throw new Error('the file could not be downloaded (' + response.status + ').');
+      const data = await response.json();
+      if (mine !== run) return;
+      source = data;
+      players = fresh(Engine.readIcons(data).map(Engine.generateIcon));
+      status('Icons: ' + players.length + ' players.');
+      $('note').textContent = 'Names, positions, eras and team ratings come from the icons file. Detailed attributes are generated; height and foot are estimated.';
+      show();
+    } catch (e) {
+      if (mine === run) status('Could not load the icons: ' + e.message);
+    }
+  }
+
+  function setTab(toIcons) {
+    if (toIcons === icons) return;
+    icons = toIcons;
+    COLS = icons ? ICON_COLS : PLAYER_COLS;
+    sortKey = 'overall'; sortDir = -1; source = null; players = []; $('q').value = '';
+    $('fpos').value = $('fnat').value = $('fera').value = '';
+    $('tab-icons').setAttribute('aria-pressed', icons);
+    $('tab-players').setAttribute('aria-pressed', !icons);
+    $('playeropts').hidden = icons;
+    if (icons) return loadIcons();
+    if ($('season').value) return loadSeason($('season').value);
+    run++; $('results').hidden = true; $('progress').hidden = true;
+    status('Choose a season to generate its players.');
+  }
+
   async function build() {
-    if (!source) return;
+    if (!source || icons) return;
     const mine = ++run;
     const inputs = Engine.readDataset(source);
     const opts = { profiles: Profiles.profiles, eliteSlope: Number($('slope').value), season };
@@ -87,19 +139,12 @@
       await new Promise(r => setTimeout(r));
       if (mine !== run) return;
     }
-    players = out;
-    columnar = null;
-    for (const p of players) p.search = fold(p.name + ' ' + p.club);
+    players = fresh(out);
     $('progress').hidden = true;
-    $('results').hidden = false;
     status('Season ' + season + ': ' + players.length.toLocaleString() + ' players.');
     const est = k => players.filter(p => p.estimated.includes(k)).length.toLocaleString();
     $('note').textContent = 'Estimated because missing from your file: value ' + est('value') + ', height ' + est('height') + ', foot ' + est('foot') + ', age ' + est('age') + '.';
-    fill($('fpos'), Engine.POSITIONS);
-    fill($('fnat'), [...new Set(players.map(p => p.nat))].sort());
-    selected = null;
-    $('detail').replaceChildren(el('p', 'Select a player to see all attributes.', 'muted'));
-    apply();
+    show();
   }
 
   function fill(select, values) {
@@ -110,8 +155,8 @@
   }
 
   function apply() {
-    const q = fold($('q').value.trim()), pos = $('fpos').value, nat = $('fnat').value;
-    view = players.filter(p => (!q || p.search.includes(q)) && (!pos || p.pos === pos || p.otherPos.includes(pos)) && (!nat || p.nat === nat));
+    const q = fold($('q').value.trim()), pos = $('fpos').value, nat = $('fnat').value, era = $('fera').value;
+    view = players.filter(p => (!q || p.search.includes(q)) && (!pos || p.pos === pos || p.otherPos.includes(pos)) && (!nat || p.nat === nat) && (!era || p.era === era));
     view.sort((a, b) => {
       const x = a[sortKey], y = b[sortKey];
       return (typeof x === 'string' ? x.localeCompare(y) : x - y) * sortDir || b.valueK - a.valueK;
@@ -148,11 +193,11 @@
 
   function detail(p) {
     const box = $('detail');
-    box.replaceChildren(el('h2', p.name), el('p', [p.club, p.nat].filter(Boolean).join(' · '), 'muted'),
-      el('p', p.age + ' yrs · ' + p.height + ' cm · ' + p.foot + ' foot · weak foot ' + p.weakFoot + '/5 · ' + money(p.valueK)));
+    box.replaceChildren(el('h2', p.name), el('p', (icons ? p.nats.join(' / ') : [p.club, p.nat].filter(Boolean).join(' · ')), 'muted'),
+      el('p', (icons ? p.era : p.age + ' yrs') + ' · ' + p.height + ' cm · ' + p.foot + ' foot · weak foot ' + p.weakFoot + '/5' + (icons ? '' : ' · ' + money(p.valueK))));
     for (const t of [p.pos, ...p.otherPos, p.role]) box.appendChild(el('span', t, 'tag'));
     const cores = el('div', null, 'cores');
-    for (const [k, t] of COLS.slice(4)) { const d = el('div'); d.append(el('b', p[k]), el('span', t)); cores.appendChild(d); }
+    for (const [k, t] of COLS.filter(c => ['overall','attack','support','defence','goalkeeping'].includes(c[0]))) { const d = el('div'); d.append(el('b', p[k]), el('span', t)); cores.appendChild(d); }
     box.appendChild(cores);
     const groups = Object.entries(Engine.GROUPS);
     if (p.pos === 'GK') groups.unshift(groups.pop());
@@ -189,10 +234,14 @@
 
   function columnarText(shown) {
     if (!columnar) {
-      const data = Engine.toColumnar(players, source, season);
+      const data = icons ? Engine.toIconsFile(players, source) : Engine.toColumnar(players, source, season);
       columnar = { data, index: new Map(players.map((p, i) => [p, i])) };
     }
     const { data, index } = columnar;
+    if (icons) {                              // the icons file stores one row per player
+      const { rows, ...top } = data;
+      return JSON.stringify(top).slice(0, -1) + ',\n"rows":[\n' + shown.map(p => JSON.stringify(rows[index.get(p)])).join(',\n') + '\n]}';
+    }
     const rows = shown.map(p => index.get(p));
     const list = a => a.length <= SHORT ? JSON.stringify(a)
       : JSON.stringify(a.slice(0, SHORT)).slice(0, -1) + ', … ' + (a.length - SHORT) + ' more]';
@@ -213,7 +262,7 @@
     ppage = Math.min(ppage, pages - 1);
     const shown = view.slice(ppage * PPAGE, (ppage + 1) * PPAGE);
     $('code').textContent = !shown.length ? 'No players match the current search and filters.'
-      : kind === 'csv' ? Engine.toCSVLines(shown).join('')
+      : kind === 'csv' ? csvLines(shown).join('')
       : kind === 'columnar' ? columnarText(shown)
       : JSON.stringify(shown.map(plain), null, 2);
     $('code').scrollTop = $('code').scrollLeft = 0;
@@ -226,10 +275,15 @@
     $('copy').textContent = 'Copy preview';
   }
 
+  const csvLines = list => icons ? Engine.toIconCSVLines(list) : Engine.toCSVLines(list);
+
   async function exportAs(kind) {
-    if (kind === 'csv') return save(['﻿', ...Engine.toCSVLines(players)], 'players-attributes-' + season + '.csv', 'text/csv');
-    const data = kind === 'columnar' ? Engine.toColumnar(players, source, season) : players.map(plain);
-    const name = kind === 'columnar' ? 'players_' + season + '.columnar.json.gz' : 'players-attributes-' + season + '.json.gz';
+    const tag = icons ? 'icons' : season;
+    if (kind === 'csv') return save(['\ufeff', ...csvLines(players)], 'players-attributes-' + tag + '.csv', 'text/csv');
+    const data = kind !== 'columnar' ? players.map(plain)
+      : icons ? Engine.toIconsFile(players, source) : Engine.toColumnar(players, source, season);
+    const name = kind !== 'columnar' ? 'players-attributes-' + tag + '.json.gz'
+      : icons ? 'icon_players.compact.json.gz' : 'players_' + season + '.columnar.json.gz';
     const blob = await new Response(new Blob([JSON.stringify(data)]).stream().pipeThrough(new CompressionStream('gzip'))).blob();
     save([blob], name, 'application/gzip');
   }
@@ -244,7 +298,9 @@
   };
   let timer;
   $('q').oninput = () => { clearTimeout(timer); timer = setTimeout(apply, 200); };
-  $('fpos').onchange = $('fnat').onchange = apply;
+  $('fpos').onchange = $('fnat').onchange = $('fera').onchange = apply;
+  $('tab-players').onclick = () => setTab(false);
+  $('tab-icons').onclick = () => setTab(true);
   $('prev').onclick = () => { page--; draw(); };
   $('next').onclick = () => { page++; draw(); };
   $('download').onclick = () => exportAs($('kind').value);

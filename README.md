@@ -18,6 +18,10 @@ Command line (writes the Brotli `.br` file plus a CSV):
 
     node tools/generate.mjs data/players-2026.json.gz out
 
+## Icons
+The **Icons** tab reads `data/icons.json`. Names, positions, eras, nationalities and team ratings are kept as they are;
+detailed attributes, playing style and weak foot are generated, and height and foot are estimated.
+
 ## What is generated
 - **Overall**: market value on a log curve, corrected for age (veterans are worth less than they can play; young players are priced for their future). No potential rating.
 - **Team ratings**: attack, support, defence, goalkeeping.
