@@ -220,7 +220,8 @@
 
     const styles = pos === 'GK' ? GK_ROLES : ROLES[GROUP_OF[pos]];
     let style = pick(styles, r, height, inverted);
-    if (profile && profile.role) style = styles.find(s => s[0] === profile.role) || [profile.role, one, {}];
+    if (fixed && fixed.role) style = styles.find(s => s[0] === fixed.role) || style;
+    else if (profile && profile.role) style = styles.find(s => s[0] === profile.role) || [profile.role, one, {}];
 
     const dh = clamp(height - 181, -15, 17);
     const mind = interp(AGE_FX.mind, age), legs = interp(AGE_FX.pace, age);
@@ -376,18 +377,20 @@
     for (const need of ['id','name','ovr','pos','atk','sup','def','gk']) if (!(need in c)) throw new Error('Missing column: ' + need);
     return d.rows.map(r => {
       const nats = (r[c.nat] || []).map(i => d.countries[i]);
+      const opt = n => n in c ? r[c[n]] : null;
       return {
         id: r[c.id], name: r[c.name], img: r[c.img], era: d.seasons[r[c.season]] || '', nats,
         nat: nats[0] || 'Unknown', pos: d.positions[r[c.pos]], age: 27, valueK: 0,
+        height: opt('height'), foot: opt('foot'),
         fixed: { overall: r[c.ovr], otherPos: (r[c.otherPos] || []).map(i => d.positions[i]),
-          attack: r[c.atk], support: r[c.sup], defence: r[c.def], goalkeeping: r[c.gk] }
+          attack: r[c.atk], support: r[c.sup], defence: r[c.def], goalkeeping: r[c.gk], role: opt('role') }
       };
     });
   }
   function generateIcon(input) {
     const p = generate(input, {});
     p.age = null; p.era = input.era; p.nats = input.nats; p.photo = input.img || null;
-    p.estimated = ['height','foot'];
+    p.estimated = p.estimated.filter(k => k === 'height' || k === 'foot');
     return p;
   }
 
@@ -395,11 +398,11 @@
   function toIconsFile(players, source) {
     const byId = new Map(players.map(p => [p.id, p]));
     const idAt = source.cols.indexOf('id');
-    const extra = ['height','foot','weakFoot','role', ...ALL];
+    const extra = ['height','foot','weakFoot','role', ...ALL].filter(k => !source.cols.includes(k));
     const { v, cols, rows, ...tables } = source;
     return { ...tables, cols: [...cols, ...extra], rows: rows.map(r => {
       const p = byId.get(r[idAt]);
-      return [...r, p.height, p.foot, p.weakFoot, p.role, ...ALL.map(k => p.attrs[k])];
+      return [...r, ...extra.map(k => k in p.attrs ? p.attrs[k] : p[k])];
     }) };
   }
   const ICON_CSV_HEAD = ['id','name','era','nationality','heightCm','foot','weakFoot','position','otherPositions','role','overall','attack','support','defence','goalkeeping', ...ALL, 'estimated'];
