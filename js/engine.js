@@ -201,7 +201,7 @@
     let valueK = input.valueK;
     if (!valueK) { valueK = input.fallbackValueK || 50; estimated.push('value'); }
 
-    // Profile ages are written for the 2026-27 season; later seasons expect players to be that much older.
+    // Profile ages are written for the 2026 season; later seasons expect players to be that much older.
     const yearsOn = (parseInt(opts.season, 10) || PROFILE_YEAR) - PROFILE_YEAR;
     const profile = input.namesake ? null : findProfile(opts.profiles, input.name, age - yearsOn, pos, valueK);
     if (profile && profile.foot) foot = profile.foot;

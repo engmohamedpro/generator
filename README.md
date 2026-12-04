@@ -10,13 +10,13 @@ Your file is processed in the browser and is never uploaded.
 4. Download the columnar game file, a CSV, or the full JSON.
 
 ## Add a new season
-Upload the new file to the `data` folder with this exact name pattern: `players-2027-28.json.gz`
+Upload the new file to the `data` folder with this exact name pattern: `players-2027.json.gz`
 (on GitHub: open `data`, then **Add file > Upload files > Commit changes**).
 The website finds it and makes it the default. Older seasons stay in the Season list.
 
 Command line (writes the Brotli `.br` file plus a CSV):
 
-    node tools/generate.mjs data/players-2026-27.json.gz out
+    node tools/generate.mjs data/players-2026.json.gz out
 
 ## What is generated
 - **Overall**: market value on a log curve, corrected for age (veterans are worth less than they can play; young players are priced for their future). No potential rating.

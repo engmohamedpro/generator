@@ -15,10 +15,9 @@
   const fold = s => s.normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase();
   const status = t => $('status').textContent = t;
 
-  /* Seasons are found by file name: data/players-YYYY-YY.json.gz. To add a season, just add its file. */
+  /* Seasons are found by file name: data/players-YYYY.json.gz. To add a season, just add its file. */
   const FIRST_SEASON = 2026;
-  const seasonName = y => y + '-' + String((y + 1) % 100).padStart(2, '0');
-  const seasonLabel = s => s.slice(0, 4);   // shown as the starting year, e.g. 2026
+  const seasonName = y => String(y);
   const seasonPath = s => 'data/players-' + s + '.json.gz';
   let season = seasonName(FIRST_SEASON), custom = false;
 
@@ -35,7 +34,7 @@
   async function loadSeason(name) {
     const mine = ++run;
     $('results').hidden = true;
-    status('Loading season ' + seasonLabel(name) + '…');
+    status('Loading season ' + name + '…');
     try {
       const response = await fetch(seasonPath(name), { cache: 'no-cache' });
       if (!response.ok) throw new Error('the file could not be downloaded (' + response.status + ').');
@@ -46,7 +45,7 @@
     } catch (e) {
       if (mine !== run) return;
       $('progress').hidden = true;
-      status('Could not load season ' + seasonLabel(name) + ': ' + e.message);
+      status('Could not load season ' + name + ': ' + e.message);
     }
   }
 
@@ -58,7 +57,7 @@
       document.querySelector('details').open = true;
       return;
     }
-    for (const s of list) select.add(new Option(seasonLabel(s), s));
+    for (const s of list) select.add(new Option(s, s));
     select.disabled = false;
     if (!source) loadSeason(list[0]);     // newest season, unless a file was already chosen
   }
@@ -93,7 +92,7 @@
     for (const p of players) p.search = fold(p.name + ' ' + p.club);
     $('progress').hidden = true;
     $('results').hidden = false;
-    status('Season ' + seasonLabel(season) + (custom ? ' (your file)' : '') + ': ' + players.length.toLocaleString() + ' players.');
+    status('Season ' + season + (custom ? ' (your file)' : '') + ': ' + players.length.toLocaleString() + ' players.');
     const est = k => players.filter(p => p.estimated.includes(k)).length.toLocaleString();
     $('note').textContent = 'Estimated because missing from your file: value ' + est('value') + ', height ' + est('height') + ', foot ' + est('foot') + ', age ' + est('age') + '.';
     fill($('fpos'), Engine.POSITIONS);
@@ -242,7 +241,7 @@
       status('Reading ' + file.name + '…');
       const data = await readFile(file);
       source = data; custom = true;
-      const named = /20\d\d-\d\d/.exec(file.name);
+      const named = /(?<!\d)20\d\d(?!\d)/.exec(file.name);
       season = named ? named[0] : $('season').value || seasonName(FIRST_SEASON);
       await build();
     } catch (e) {
