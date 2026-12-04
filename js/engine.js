@@ -82,6 +82,7 @@
     ['Commanding Keeper', (h) => Math.max(0.05, (h - 187) / 4), {aerialCommand:7,handling:4,leadership:6,sweeping:-3}],
     ['All-Round Keeper', one, {}]];
 
+  const PROFILE_YEAR = 2026;
   const clamp = (v, lo, hi) => Math.max(lo, Math.min(hi, v));
 
   /* Compresses the top end so 99 stays rare and stars still differ from each other. */
@@ -200,7 +201,9 @@
     let valueK = input.valueK;
     if (!valueK) { valueK = input.fallbackValueK || 50; estimated.push('value'); }
 
-    const profile = input.namesake ? null : findProfile(opts.profiles, input.name, age, pos, valueK);
+    // Profile ages are written for the 2026-27 season; later seasons expect players to be that much older.
+    const yearsOn = (parseInt(opts.season, 10) || PROFILE_YEAR) - PROFILE_YEAR;
+    const profile = input.namesake ? null : findProfile(opts.profiles, input.name, age - yearsOn, pos, valueK);
     if (profile && profile.foot) foot = profile.foot;
 
     let overall = valueRating(valueK, opts.eliteSlope || 4.4) + ageCorrection(age, valueK) + noise(1.4);
@@ -356,7 +359,7 @@
   }
 
   /* Columnar game file: one array per field, including one per attribute. */
-  function toColumnar(players, source) {
+  function toColumnar(players, source, season) {
     const table = () => { const list = [], m = new Map(); return { list, of(k, v) { if (!m.has(k)) { m.set(k, list.length); list.push(v === undefined ? k : v); } return m.get(k); } }; };
     const positions = table(), countries = table(), clubs = table(), exts = table();
     const cols = ['id','name','img','ovr','potDelta','pos','otherPos','nat','atk','sup','def','gk','club','age','height','foot','weakFoot','role', ...ALL];
@@ -373,7 +376,7 @@
       ];
       values.forEach((v, i) => columns[i].push(v));
     }
-    return { v: 2, season: '2026', imgBase: (source && source.photoBase) || '', positions: positions.list,
+    return { v: 2, season: String(parseInt(season, 10) || PROFILE_YEAR), imgBase: (source && source.photoBase) || '', positions: positions.list,
       countries: countries.list, exts: exts.list, clubs: clubs.list, cols, columns };
   }
 

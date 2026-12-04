@@ -1,3 +1,4 @@
 out/
 *.gz
+!data/players-*.json.gz
 *.br

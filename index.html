@@ -9,15 +9,21 @@
 <body>
   <header>
     <h1>Talent <span>Loom</span></h1>
-    <p>Turn market values into tactical player attributes. Your file stays in this browser; nothing is uploaded.</p>
+    <p>Turn market values into tactical player attributes. Attributes are generated in your browser.</p>
   </header>
   <main>
     <section class="panel" id="loader">
-      <label class="drop" id="drop">
-        <input type="file" id="file" accept=".gz,.json,application/gzip,application/json">
-        <strong>Choose your players file</strong>
-        <span>players-teams.json or .json.gz</span>
-      </label>
+      <div class="row">
+        <label>Season <select id="season" disabled></select></label>
+      </div>
+      <details>
+        <summary>Use a different file from your device</summary>
+        <label class="drop" id="drop">
+          <input type="file" id="file" accept=".gz,.json,application/gzip,application/json">
+          <strong>Choose a players file</strong>
+          <span>players-teams.json or .json.gz</span>
+        </label>
+      </details>
       <div class="row">
         <label>Rating for superstars (above €50M)
           <select id="slope">

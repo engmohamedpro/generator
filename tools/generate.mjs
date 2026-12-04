@@ -1,5 +1,5 @@
 #!/usr/bin/env node
-// Usage: node tools/generate.mjs players-teams.json.gz [out-dir]
+// Usage: node tools/generate.mjs data/players-2026-27.json.gz [out-dir]
 // Writes players_2026.columnar.json.br (columnar game layout) and players.csv
 import fs from 'node:fs';
 import path from 'node:path';
@@ -14,9 +14,10 @@ if (!input) { console.error('Usage: node tools/generate.mjs <players-teams.json[
 let buf = fs.readFileSync(input);
 if (buf[0] === 0x1f && buf[1] === 0x8b) buf = zlib.gunzipSync(buf);
 const source = JSON.parse(buf.toString('utf8'));
-const players = Engine.readDataset(source).map(p => Engine.generate(p, { profiles }));
+const season = (/20\d\d-\d\d/.exec(path.basename(input)) || ['2026-27'])[0];
+const players = Engine.readDataset(source).map(p => Engine.generate(p, { profiles, season }));
 fs.mkdirSync(outDir, { recursive: true });
-fs.writeFileSync(path.join(outDir, 'players_2026.columnar.json.br'),
-  zlib.brotliCompressSync(JSON.stringify(Engine.toColumnar(players, source))));
-fs.writeFileSync(path.join(outDir, 'players.csv'), Engine.toCSVLines(players).join(''));
+fs.writeFileSync(path.join(outDir, `players_${season}.columnar.json.br`),
+  zlib.brotliCompressSync(JSON.stringify(Engine.toColumnar(players, source, season))));
+fs.writeFileSync(path.join(outDir, `players-${season}.csv`), Engine.toCSVLines(players).join(''));
 console.log(`${players.length} players written to ${outDir}`);

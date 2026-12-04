@@ -6,6 +6,7 @@
     ['name','Player'],['pos','Pos'],['age','Age'],['valueK','Value'],['overall','OVR'],
     ['attack','ATT'],['support','SUP'],['defence','DEF'],['goalkeeping','GK']
   ];
+  let run = 0;
   let source = null, players = [], view = [], page = 0, sortKey = 'overall', sortDir = -1, selected = null;
 
   const el = (tag, text, cls) => { const e = document.createElement(tag); if (text != null) e.textContent = text; if (cls) e.className = cls; return e; };
@@ -13,6 +14,54 @@
   const label = k => k.replace(/([A-Z])/g, ' $1').replace(/^./, c => c.toUpperCase()).replace('Gk ', 'GK ');
   const fold = s => s.normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase();
   const status = t => $('status').textContent = t;
+
+  /* Seasons are found by file name: data/players-YYYY-YY.json.gz. To add a season, just add its file. */
+  const FIRST_SEASON = 2026;
+  const seasonName = y => y + '-' + String((y + 1) % 100).padStart(2, '0');
+  const seasonLabel = s => s.replace('-', '–');
+  const seasonPath = s => 'data/players-' + s + '.json.gz';
+  let season = seasonName(FIRST_SEASON), custom = false;
+
+  async function findSeasons() {
+    const years = [];
+    for (let y = FIRST_SEASON; y <= Math.max(FIRST_SEASON, new Date().getFullYear() + 1); y++) years.push(y);
+    const found = await Promise.all(years.map(async y => {
+      try { return (await fetch(seasonPath(seasonName(y)), { method: 'HEAD', cache: 'no-cache' })).ok ? seasonName(y) : null; }
+      catch { return null; }
+    }));
+    return found.filter(Boolean).reverse();
+  }
+
+  async function loadSeason(name) {
+    const mine = ++run;
+    $('results').hidden = true;
+    status('Loading season ' + seasonLabel(name) + '…');
+    try {
+      const response = await fetch(seasonPath(name), { cache: 'no-cache' });
+      if (!response.ok) throw new Error('the file could not be downloaded (' + response.status + ').');
+      const data = await readFile(await response.blob());
+      if (mine !== run) return;
+      source = data; season = name; custom = false;
+      await build();
+    } catch (e) {
+      if (mine !== run) return;
+      $('progress').hidden = true;
+      status('Could not load season ' + seasonLabel(name) + ': ' + e.message);
+    }
+  }
+
+  async function start() {
+    const list = await findSeasons();
+    const select = $('season');
+    if (!list.length) {
+      status('No season file found. Choose a file from your device.');
+      document.querySelector('details').open = true;
+      return;
+    }
+    for (const s of list) select.add(new Option(seasonLabel(s), s));
+    select.disabled = false;
+    if (!source) loadSeason(list[0]);     // newest season, unless a file was already chosen
+  }
 
   async function readFile(file) {
     const head = new Uint8Array(await file.slice(0, 2).arrayBuffer());
@@ -24,12 +73,11 @@
     return JSON.parse(await new Response(stream).text());
   }
 
-  let run = 0;
   async function build() {
     if (!source) return;
     const mine = ++run;
     const inputs = Engine.readDataset(source);
-    const opts = { profiles: Profiles.profiles, eliteSlope: Number($('slope').value) };
+    const opts = { profiles: Profiles.profiles, eliteSlope: Number($('slope').value), season };
     const out = [];
     $('progress').hidden = false;
     $('results').hidden = true;
@@ -45,7 +93,7 @@
     for (const p of players) p.search = fold(p.name + ' ' + p.club);
     $('progress').hidden = true;
     $('results').hidden = false;
-    status('Done: ' + players.length.toLocaleString() + ' players.');
+    status('Season ' + seasonLabel(season) + (custom ? ' (your file)' : '') + ': ' + players.length.toLocaleString() + ' players.');
     const est = k => players.filter(p => p.estimated.includes(k)).length.toLocaleString();
     $('note').textContent = 'Estimated because missing from your file: value ' + est('value') + ', height ' + est('height') + ', foot ' + est('foot') + ', age ' + est('age') + '.';
     fill($('fpos'), Engine.POSITIONS);
@@ -142,7 +190,7 @@
 
   function columnarText(shown) {
     if (!columnar) {
-      const data = Engine.toColumnar(players, source);
+      const data = Engine.toColumnar(players, source, season);
       columnar = { data, index: new Map(players.map((p, i) => [p, i])) };
     }
     const { data, index } = columnar;
@@ -180,9 +228,9 @@
   }
 
   async function exportAs(kind) {
-    if (kind === 'csv') return save(['﻿', ...Engine.toCSVLines(players)], 'players-attributes.csv', 'text/csv');
-    const data = kind === 'columnar' ? Engine.toColumnar(players, source) : players.map(plain);
-    const name = kind === 'columnar' ? 'players_2026.columnar.json.gz' : 'players-attributes.json.gz';
+    if (kind === 'csv') return save(['﻿', ...Engine.toCSVLines(players)], 'players-attributes-' + season + '.csv', 'text/csv');
+    const data = kind === 'columnar' ? Engine.toColumnar(players, source, season) : players.map(plain);
+    const name = kind === 'columnar' ? 'players_' + season + '.columnar.json.gz' : 'players-attributes-' + season + '.json.gz';
     const blob = await new Response(new Blob([JSON.stringify(data)]).stream().pipeThrough(new CompressionStream('gzip'))).blob();
     save([blob], name, 'application/gzip');
   }
@@ -192,7 +240,10 @@
     try {
       run++;
       status('Reading ' + file.name + '…');
-      source = await readFile(file);
+      const data = await readFile(file);
+      source = data; custom = true;
+      const named = /20\d\d-\d\d/.exec(file.name);
+      season = named ? named[0] : $('season').value || seasonName(FIRST_SEASON);
       await build();
     } catch (e) {
       $('progress').hidden = true;
@@ -202,6 +253,7 @@
 
   $('file').onchange = e => open(e.target.files[0]);
   $('slope').onchange = build;
+  $('season').onchange = () => loadSeason($('season').value);
   const drop = $('drop');
   drop.ondragover = e => { e.preventDefault(); drop.classList.add('over'); };
   drop.ondragleave = () => drop.classList.remove('over');
@@ -221,4 +273,5 @@
     try { await navigator.clipboard.writeText($('code').textContent); $('copy').textContent = 'Copied'; }
     catch { $('copy').textContent = 'Copy failed: select the text instead'; }
   };
+  start();
 })();
