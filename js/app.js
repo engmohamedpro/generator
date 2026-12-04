@@ -18,7 +18,7 @@
   /* Seasons are found by file name: data/players-YYYY-YY.json.gz. To add a season, just add its file. */
   const FIRST_SEASON = 2026;
   const seasonName = y => y + '-' + String((y + 1) % 100).padStart(2, '0');
-  const seasonLabel = s => s.replace('-', '–');
+  const seasonLabel = s => s.slice(0, 4);   // shown as the starting year, e.g. 2026
   const seasonPath = s => 'data/players-' + s + '.json.gz';
   let season = seasonName(FIRST_SEASON), custom = false;
 

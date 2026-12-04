@@ -376,7 +376,7 @@
       ];
       values.forEach((v, i) => columns[i].push(v));
     }
-    return { v: 2, season: String(parseInt(season, 10) || PROFILE_YEAR), imgBase: (source && source.photoBase) || '', positions: positions.list,
+    return { season: String(parseInt(season, 10) || PROFILE_YEAR), imgBase: (source && source.photoBase) || '', positions: positions.list,
       countries: countries.list, exts: exts.list, clubs: clubs.list, cols, columns };
   }
 
