@@ -31,11 +31,26 @@
     </section>
 
     <section id="results" hidden>
-      <div class="panel row" id="exports">
-        <button data-export="plus90">Download plus90 file (.json.gz)</button>
-        <button data-export="csv">Download CSV</button>
-        <button data-export="json">Download full JSON (.gz)</button>
-        <span id="note"></span>
+      <div class="panel" id="exports">
+        <div class="row">
+          <label>File <select id="kind">
+            <option value="json">Full JSON</option>
+            <option value="plus90">plus90 file (JSON)</option>
+            <option value="csv">CSV</option>
+          </select></label>
+          <button id="show">Preview</button>
+          <button id="download" class="primary">Download</button>
+        </div>
+        <p id="note" class="muted"></p>
+        <div id="preview" hidden>
+          <div class="row">
+            <span id="pinfo"></span>
+            <button id="copy">Copy preview</button>
+            <button id="close">Close</button>
+          </div>
+          <pre id="code" tabindex="0"></pre>
+          <div class="row pager"><button id="pprev">Previous</button><span id="ppage"></span><button id="pnext">Next</button></div>
+        </div>
       </div>
       <div class="panel row filters">
         <input type="search" id="q" placeholder="Search player or club" aria-label="Search player or club">

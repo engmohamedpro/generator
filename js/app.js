@@ -41,6 +41,7 @@
       if (mine !== run) return;
     }
     players = out;
+    columnar = null;
     for (const p of players) p.search = fold(p.name + ' ' + p.club);
     $('progress').hidden = true;
     $('results').hidden = false;
@@ -69,7 +70,9 @@
       return (typeof x === 'string' ? x.localeCompare(y) : x - y) * sortDir || b.valueK - a.valueK;
     });
     page = 0;
+    ppage = 0;
     draw();
+    preview();
   }
 
   function draw() {
@@ -132,9 +135,53 @@
     setTimeout(() => URL.revokeObjectURL(a.href), 60000);
   }
 
+  /* Preview: the real files are many megabytes, so show them a few players at a time,
+     following the current search and filters. */
+  const PPAGE = 10, SHORT = 12;
+  let ppage = 0, columnar = null;
+
+  function columnarText(shown) {
+    if (!columnar) {
+      const data = Engine.toPlus90(players, source);
+      columnar = { data, index: new Map(players.map((p, i) => [p, i])) };
+    }
+    const { data, index } = columnar;
+    const rows = shown.map(p => index.get(p));
+    const list = a => a.length <= SHORT ? JSON.stringify(a)
+      : JSON.stringify(a.slice(0, SHORT)).slice(0, -1) + ', … ' + (a.length - SHORT) + ' more]';
+    const lines = Object.entries(data).filter(([k]) => k !== 'columns' && k !== 'cols')
+      .map(([k, v]) => '  "' + k + '": ' + (Array.isArray(v) ? list(v) : JSON.stringify(v)));
+    lines.push('  "cols": ' + JSON.stringify(data.cols));
+    lines.push('  "columns": [\n' + data.cols.map((name, c) =>
+      '    /* ' + name + ' */ ' + JSON.stringify(rows.map(i => data.columns[c][i]))).join(',\n') + '\n  ]');
+    return '{\n' + lines.join(',\n') + '\n}';
+  }
+
+  const plain = ({ search, ...p }) => p;
+
+  function preview() {
+    if ($('preview').hidden) return;
+    const kind = $('kind').value;
+    const pages = Math.max(1, Math.ceil(view.length / PPAGE));
+    ppage = Math.min(ppage, pages - 1);
+    const shown = view.slice(ppage * PPAGE, (ppage + 1) * PPAGE);
+    $('code').textContent = !shown.length ? 'No players match the current search and filters.'
+      : kind === 'csv' ? Engine.toCSVLines(shown).join('')
+      : kind === 'plus90' ? columnarText(shown)
+      : JSON.stringify(shown.map(plain), null, 2);
+    $('code').scrollTop = $('code').scrollLeft = 0;
+    $('pinfo').textContent = 'Showing ' + shown.length + ' of ' + view.length.toLocaleString() + ' matching players.' +
+      (kind === 'plus90' ? ' Long lists are shortened here.' : '') +
+      ' The download contains all ' + players.length.toLocaleString() + '.';
+    $('ppage').textContent = 'Page ' + (ppage + 1) + ' of ' + pages.toLocaleString();
+    $('pprev').disabled = ppage === 0;
+    $('pnext').disabled = ppage >= pages - 1;
+    $('copy').textContent = 'Copy preview';
+  }
+
   async function exportAs(kind) {
     if (kind === 'csv') return save(['﻿', ...Engine.toCSVLines(players)], 'players-attributes.csv', 'text/csv');
-    const data = kind === 'plus90' ? Engine.toPlus90(players, source) : players.map(({ search, ...p }) => p);
+    const data = kind === 'plus90' ? Engine.toPlus90(players, source) : players.map(plain);
     const name = kind === 'plus90' ? 'players_2026.columnar.json.gz' : 'players-attributes.json.gz';
     const blob = await new Response(new Blob([JSON.stringify(data)]).stream().pipeThrough(new CompressionStream('gzip'))).blob();
     save([blob], name, 'application/gzip');
@@ -164,5 +211,14 @@
   $('fpos').onchange = $('fnat').onchange = apply;
   $('prev').onclick = () => { page--; draw(); };
   $('next').onclick = () => { page++; draw(); };
-  for (const b of document.querySelectorAll('[data-export]')) b.onclick = () => exportAs(b.dataset.export);
+  $('download').onclick = () => exportAs($('kind').value);
+  $('show').onclick = () => { $('preview').hidden = false; ppage = 0; preview(); };
+  $('close').onclick = () => { $('preview').hidden = true; };
+  $('kind').onchange = preview;
+  $('pprev').onclick = () => { ppage--; preview(); };
+  $('pnext').onclick = () => { ppage++; preview(); };
+  $('copy').onclick = async () => {
+    try { await navigator.clipboard.writeText($('code').textContent); $('copy').textContent = 'Copied'; }
+    catch { $('copy').textContent = 'Copy failed: select the text instead'; }
+  };
 })();

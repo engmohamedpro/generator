@@ -6,7 +6,8 @@ Your file is processed in the browser and is never uploaded.
 ## Use
 1. Open the website and choose `players-teams.json.gz`.
 2. Search and inspect players.
-3. Download the plus90-layout file, a CSV, or the full JSON.
+3. Pick a file type and press Preview to read its contents (10 players per page, following your search and filters).
+4. Download the plus90-layout file, a CSV, or the full JSON.
 
 Command line (writes the Brotli `.br` file plus a CSV):
 
