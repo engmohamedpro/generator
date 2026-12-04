@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 // Usage: node tools/generate.mjs players-teams.json.gz [out-dir]
-// Writes players_2026.columnar.json.br (plus90 layout) and players.csv
+// Writes players_2026.columnar.json.br (columnar game layout) and players.csv
 import fs from 'node:fs';
 import path from 'node:path';
 import zlib from 'node:zlib';
@@ -17,6 +17,6 @@ const source = JSON.parse(buf.toString('utf8'));
 const players = Engine.readDataset(source).map(p => Engine.generate(p, { profiles }));
 fs.mkdirSync(outDir, { recursive: true });
 fs.writeFileSync(path.join(outDir, 'players_2026.columnar.json.br'),
-  zlib.brotliCompressSync(JSON.stringify(Engine.toPlus90(players, source))));
+  zlib.brotliCompressSync(JSON.stringify(Engine.toColumnar(players, source))));
 fs.writeFileSync(path.join(outDir, 'players.csv'), Engine.toCSVLines(players).join(''));
 console.log(`${players.length} players written to ${outDir}`);

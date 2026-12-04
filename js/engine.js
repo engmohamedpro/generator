@@ -355,8 +355,8 @@
     }).filter(p => p.name);
   }
 
-  /* Columnar file in the layout plus90 reads, plus one extra column per new attribute. */
-  function toPlus90(players, source) {
+  /* Columnar game file: one array per field, including one per attribute. */
+  function toColumnar(players, source) {
     const table = () => { const list = [], m = new Map(); return { list, of(k, v) { if (!m.has(k)) { m.set(k, list.length); list.push(v === undefined ? k : v); } return m.get(k); } }; };
     const positions = table(), countries = table(), clubs = table(), exts = table();
     const cols = ['id','name','img','ovr','potDelta','pos','otherPos','nat','atk','sup','def','gk','club','age','height','foot','weakFoot','role', ...ALL];
@@ -365,7 +365,7 @@
       const m = p.photo && /^\d+-(\d+)\.(\w+)$/.exec(p.photo);
       const values = [
         p.id, p.name, m ? [Number(m[1]), exts.of(m[2])] : null, p.overall,
-        0, // potential is not generated; the current plus90 loader still expects this column
+        0, // potential is not generated; the column stays at 0 so the file layout is complete
         positions.of(p.pos), p.otherPos.map(x => positions.of(x)), [countries.of(p.nat)],
         p.attack, p.support, p.defence, p.goalkeeping,
         p.club ? clubs.of(p.clubId + '|' + p.club, [String(p.clubId), p.club]) : null,
@@ -389,7 +389,7 @@
       ...ALL.map(k => p.attrs[k]), p.estimated.join(' ')].map(csvCell).join(',') + '\n')];
   }
 
-  const api = { generate, readDataset, toPlus90, toCSVLines, valueRating, ALL, GKA, OUTFIELD, GROUPS, POSITIONS };
+  const api = { generate, readDataset, toColumnar, toCSVLines, valueRating, ALL, GKA, OUTFIELD, GROUPS, POSITIONS };
   if (typeof module !== 'undefined' && module.exports) module.exports = api;
   else root.Engine = api;
 })(typeof self !== 'undefined' ? self : this);

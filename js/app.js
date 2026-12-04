@@ -142,7 +142,7 @@
 
   function columnarText(shown) {
     if (!columnar) {
-      const data = Engine.toPlus90(players, source);
+      const data = Engine.toColumnar(players, source);
       columnar = { data, index: new Map(players.map((p, i) => [p, i])) };
     }
     const { data, index } = columnar;
@@ -167,11 +167,11 @@
     const shown = view.slice(ppage * PPAGE, (ppage + 1) * PPAGE);
     $('code').textContent = !shown.length ? 'No players match the current search and filters.'
       : kind === 'csv' ? Engine.toCSVLines(shown).join('')
-      : kind === 'plus90' ? columnarText(shown)
+      : kind === 'columnar' ? columnarText(shown)
       : JSON.stringify(shown.map(plain), null, 2);
     $('code').scrollTop = $('code').scrollLeft = 0;
     $('pinfo').textContent = 'Showing ' + shown.length + ' of ' + view.length.toLocaleString() + ' matching players.' +
-      (kind === 'plus90' ? ' Long lists are shortened here.' : '') +
+      (kind === 'columnar' ? ' Long lists are shortened here.' : '') +
       ' The download contains all ' + players.length.toLocaleString() + '.';
     $('ppage').textContent = 'Page ' + (ppage + 1) + ' of ' + pages.toLocaleString();
     $('pprev').disabled = ppage === 0;
@@ -181,8 +181,8 @@
 
   async function exportAs(kind) {
     if (kind === 'csv') return save(['﻿', ...Engine.toCSVLines(players)], 'players-attributes.csv', 'text/csv');
-    const data = kind === 'plus90' ? Engine.toPlus90(players, source) : players.map(plain);
-    const name = kind === 'plus90' ? 'players_2026.columnar.json.gz' : 'players-attributes.json.gz';
+    const data = kind === 'columnar' ? Engine.toColumnar(players, source) : players.map(plain);
+    const name = kind === 'columnar' ? 'players_2026.columnar.json.gz' : 'players-attributes.json.gz';
     const blob = await new Response(new Blob([JSON.stringify(data)]).stream().pipeThrough(new CompressionStream('gzip'))).blob();
     save([blob], name, 'application/gzip');
   }
