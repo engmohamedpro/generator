@@ -128,7 +128,7 @@
     if (!source || icons) return;
     const mine = ++run;
     const inputs = Engine.readDataset(source);
-    const opts = { profiles: Profiles.profiles, eliteSlope: Number($('slope').value), season };
+    const opts = { profiles: Profiles.profiles, season };
     const out = [];
     $('progress').hidden = false;
     $('results').hidden = true;
@@ -288,7 +288,6 @@
     save([blob], name, 'application/gzip');
   }
 
-  $('slope').onchange = build;
   $('season').onchange = () => {
     if ($('season').value) return loadSeason($('season').value);
     run++;                                   // back to the placeholder: clear what is shown
