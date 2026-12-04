@@ -19,9 +19,14 @@ Command line (writes the Brotli `.br` file plus a CSV):
     node tools/generate.mjs data/players-2026.json.gz out
 
 ## Icons
-The **Icons** tab reads `data/icons.json`: the original list (height and foot estimated) plus real retired players with name, nationality, era, positions, height and foot,
+The **Icons** tab reads `data/icons.json`: the original list plus added real players, with name, nationality, era, positions, height and foot,
 compiled from general knowledge (check them before release). Ratings and playing styles are editorial estimates.
-Detailed attributes and weak foot are generated. No photos are included.
+Detailed attributes and weak foot are generated. A few original entries that could not be identified keep their old names.
+The original entries were matched to real players by judgement (position, era, nationality, ratings), so check them.
+
+## Photos
+Season players show the photo links in the season file. No icon photos are included: to add one you have the right to use,
+upload it as `photos/<id>.jpg` (for example `photos/30000100.jpg`), or put its address in the `img` column.
 
 ## What is generated
 - **Overall**: market value on a log curve, corrected for age (veterans are worth less than they can play; young players are priced for their future). No potential rating.

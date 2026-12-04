@@ -167,6 +167,25 @@
     preview();
   }
 
+  /* Season photos come from the season file. Icons use their img value, or photos/<id>.jpg. */
+  function photoUrl(p) {
+    if (!icons) return p.photo && source.photoBase ? source.photoBase + p.photo : '';
+    return p.photo || 'photos/' + p.id + '.jpg';
+  }
+
+  /* Initials stay visible until a picture loads, and remain if there is none. */
+  function avatar(p, cls) {
+    const box = el('span', p.name.split(/\s+/).map(w => w[0]).slice(0, 2).join(''), cls), url = photoUrl(p);
+    if (url) {
+      const img = el('img');
+      img.alt = ''; img.loading = 'lazy'; img.referrerPolicy = 'no-referrer';
+      img.onerror = () => img.remove();
+      img.src = url;
+      box.appendChild(img);
+    }
+    return box;
+  }
+
   function draw() {
     $('head').replaceChildren(...COLS.map(([k, t]) => {
       const th = el('th', t + (k === sortKey ? (sortDir < 0 ? ' ↓' : ' ↑') : ''), k === sortKey ? 'on' : '');
@@ -179,7 +198,12 @@
       tr.tabIndex = 0;
       for (const [k] of COLS) {
         const td = el('td', k === 'valueK' ? money(p.valueK) : p[k]);
-        if (k === 'name') td.appendChild(el('small', p.club));
+        if (k === 'name') {
+          const who = el('div', null, 'who'), text = el('div', p.name);
+          text.appendChild(el('small', p.club));
+          who.append(avatar(p, 'face'), text);
+          td.replaceChildren(who);
+        }
         tr.appendChild(td);
       }
       tr.onclick = () => { selected = p; draw(); detail(p); if (innerWidth <= 960) $('detail').scrollIntoView({ behavior: 'smooth' }); };
@@ -193,7 +217,7 @@
 
   function detail(p) {
     const box = $('detail');
-    box.replaceChildren(el('h2', p.name), el('p', (icons ? p.nats.join(' / ') : [p.club, p.nat].filter(Boolean).join(' · ')), 'muted'),
+    box.replaceChildren(avatar(p, 'face big'), el('h2', p.name), el('p', (icons ? p.nats.join(' / ') : [p.club, p.nat].filter(Boolean).join(' · ')), 'muted'),
       el('p', (icons ? p.era : p.age + ' yrs') + ' · ' + p.height + ' cm · ' + p.foot + ' foot · weak foot ' + p.weakFoot + '/5' + (icons ? '' : ' · ' + money(p.valueK))));
     for (const t of [p.pos, ...p.otherPos, p.role]) box.appendChild(el('span', t, 'tag'));
     const cores = el('div', null, 'cores');
