@@ -102,7 +102,7 @@
       source = data;
       players = fresh(Engine.readIcons(data).map(Engine.generateIcon));
       status('Icons: ' + players.length + ' players.');
-      $('note').textContent = 'Names, positions, eras and team ratings come from the icons file. Detailed attributes and weak foot are generated; missing height, foot and style are filled in.';
+      $('note').textContent = 'Names, positions, eras and team ratings come from the icons file. Detailed attributes and weak foot are generated; height, foot, styles and ratings are editorial. Birth dates and World Cups: Fjelstul World Cup Database (CC BY-SA 4.0).';
       show();
     } catch (e) {
       if (mine === run) status('Could not load the icons: ' + e.message);
@@ -219,6 +219,7 @@
     const box = $('detail');
     box.replaceChildren(avatar(p, 'face big'), el('h2', p.name), el('p', (icons ? p.nats.join(' / ') : [p.club, p.nat].filter(Boolean).join(' · ')), 'muted'),
       el('p', (icons ? p.era : p.age + ' yrs') + ' · ' + p.height + ' cm · ' + p.foot + ' foot · weak foot ' + p.weakFoot + '/5' + (icons ? '' : ' · ' + money(p.valueK))));
+    if (p.born) box.appendChild(el('p', 'Born ' + p.born + ' · World Cups: ' + p.worldCups.join(', '), 'muted'));
     for (const t of [p.pos, ...p.otherPos, p.role]) box.appendChild(el('span', t, 'tag'));
     const cores = el('div', null, 'cores');
     for (const [k, t] of COLS.filter(c => ['overall','attack','support','defence','goalkeeping'].includes(c[0]))) { const d = el('div'); d.append(el('b', p[k]), el('span', t)); cores.appendChild(d); }

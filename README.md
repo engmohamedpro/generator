@@ -19,10 +19,12 @@ Command line (writes the Brotli `.br` file plus a CSV):
     node tools/generate.mjs data/players-2026.json.gz out
 
 ## Icons
-The **Icons** tab reads `data/icons.json`: the original list plus added real players, with name, nationality, era, positions, height and foot,
-compiled from general knowledge (check them before release). Ratings and playing styles are editorial estimates.
-Detailed attributes and weak foot are generated. A few original entries that could not be identified keep their old names.
-The original entries were matched to real players by judgement (position, era, nationality, ratings), so check them.
+The **Icons** tab reads `data/icons.json`: 117 chosen players. Birth dates and World Cup years come from the
+[Fjelstul World Cup Database](https://www.github.com/jfjelstul/worldcup), © 2023 Joshua C. Fjelstul, Ph.D.,
+licensed [CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0/legalcode). Modified: selected players and
+columns only. Those columns of `data/icons.json` are shared under the same licence. They are empty for players
+who never appeared at a World Cup. Names, nationalities, positions, eras, height and foot were not taken from it;
+ratings and playing styles are editorial estimates. Detailed attributes and weak foot are generated.
 
 ## Photos
 Season players show the photo links in the season file. No icon photos are included: to add one you have the right to use,

@@ -381,7 +381,7 @@
       return {
         id: r[c.id], name: r[c.name], img: r[c.img], era: d.seasons[r[c.season]] || '', nats,
         nat: nats[0] || 'Unknown', pos: d.positions[r[c.pos]], age: 27, valueK: 0,
-        height: opt('height'), foot: opt('foot'),
+        height: opt('height'), foot: opt('foot'), born: opt('born'), worldCups: opt('worldCups'),
         fixed: { overall: r[c.ovr], otherPos: (r[c.otherPos] || []).map(i => d.positions[i]),
           attack: r[c.atk], support: r[c.sup], defence: r[c.def], goalkeeping: r[c.gk], role: opt('role') }
       };
@@ -389,7 +389,7 @@
   }
   function generateIcon(input) {
     const p = generate(input, {});
-    p.age = null; p.era = input.era; p.nats = input.nats; p.photo = input.img || null;
+    p.age = null; p.born = input.born; p.worldCups = input.worldCups; p.era = input.era; p.nats = input.nats; p.photo = input.img || null;
     p.estimated = p.estimated.filter(k => k === 'height' || k === 'foot');
     return p;
   }
@@ -405,11 +405,11 @@
       return [...r.map((v, i) => v === null && ['height','foot','role'].includes(source.cols[i]) ? p[source.cols[i]] : v), ...extra.map(k => k in p.attrs ? p.attrs[k] : p[k])];
     }) };
   }
-  const ICON_CSV_HEAD = ['id','name','era','nationality','heightCm','foot','weakFoot','position','otherPositions','role','overall','attack','support','defence','goalkeeping', ...ALL, 'estimated'];
+  const ICON_CSV_HEAD = ['id','name','era','nationality','heightCm','foot','weakFoot','position','otherPositions','role','overall','attack','support','defence','goalkeeping', ...ALL, 'estimated', 'born', 'worldCups'];
   function toIconCSVLines(players) {
     return [ICON_CSV_HEAD.join(',') + '\n', ...players.map(p => [p.id, p.name, p.era, p.nats.join(' / '), p.height, p.foot, p.weakFoot,
       p.pos, p.otherPos.join(' '), p.role, p.overall, p.attack, p.support, p.defence, p.goalkeeping,
-      ...ALL.map(k => p.attrs[k]), p.estimated.join(' ')].map(csvCell).join(',') + '\n')];
+      ...ALL.map(k => p.attrs[k]), p.estimated.join(' '), p.born, (p.worldCups || []).join(' ')].map(csvCell).join(',') + '\n')];
   }
 
   /* Columnar game file: one array per field, including one per attribute. */
