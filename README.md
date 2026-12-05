@@ -24,7 +24,7 @@ The **Icons** tab reads `data/icons.json`: 117 chosen players. Birth dates and W
 licensed [CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0/legalcode). Modified: selected players and
 columns only. Those columns of `data/icons.json` are shared under the same licence. They are empty for players
 who never appeared at a World Cup. Names, nationalities, positions, eras, height and foot were not taken from it;
-ratings and playing styles are editorial estimates. Detailed attributes and weak foot are generated.
+for 12 players who are in the season file, height and foot are copied from it. Ratings and playing styles are editorial estimates. Detailed attributes and weak foot are generated.
 
 ## Photos
 Season players show the photo links in the season file. No icon photos are included: to add one you have the right to use,
