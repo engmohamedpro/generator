@@ -16,7 +16,7 @@
   const el = (tag, text, cls) => { const e = document.createElement(tag); if (text != null) e.textContent = text; if (cls) e.className = cls; return e; };
   const money = k => !k ? '–' : k >= 1000 ? '€' + +(k / 1000).toFixed(1) + 'M' : '€' + k + 'k';
   const label = k => k.replace(/([A-Z])/g, ' $1').replace(/^./, c => c.toUpperCase()).replace('Gk ', 'GK ');
-  const fold = s => s.normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase();
+  const fold = s => s.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase();
   const status = t => $('status').textContent = t;
 
   /* Seasons are found by file name: data/players-YYYY.json.gz. To add a season, just add its file. */
@@ -272,9 +272,45 @@
   const PPAGE = 10, SHORT = 12;
   let ppage = 0, columnar = null;
 
+  /* Keys removed from downloads and previews. */
+  const DROP = {
+    players: ['age', 'weakFoot', 'valueK', 'role', 'estimated', 'profiled'],
+    icons: ['club', 'clubId', 'age', 'weakFoot', 'valueK', 'role', 'estimated', 'profiled', 'born', 'worldCups', 'nats']
+  };
+  const dropped = () => icons ? DROP.icons : DROP.players;
+
+  function columnarData() {
+    const data = icons ? Engine.toIconsFile(players, source) : Engine.toColumnar(players, source, season);
+    const gone = new Set(dropped());
+    const keep = data.cols.map(n => !gone.has(n));
+    const pick = a => a.filter((_, i) => keep[i]);
+    const cols = pick(data.cols);
+    return icons ? { ...data, cols, rows: data.rows.map(pick) }
+                 : { ...data, cols, columns: pick(data.columns) };
+  }
+
+  function csvCell(v) {
+    let s = String(v == null ? '' : v);
+    if (/^[=+\-@\t\r]/.test(s)) s = "'" + s;   // stop spreadsheet formula injection
+    return /[",\n\r]/.test(s) ? '"' + s.replace(/"/g, '""') + '"' : s;
+  }
+  function csvRows(list) {
+    const stats = [['overall', p => p.overall], ['attack', p => p.attack], ['support', p => p.support],
+      ['defence', p => p.defence], ['goalkeeping', p => p.goalkeeping], ...Engine.ALL.map(k => [k, p => p.attrs[k]])];
+    const cols = icons
+      ? [['id', p => p.id], ['name', p => p.name], ['era', p => p.era], ['nationality', p => p.nats.join(' / ')],
+         ['heightCm', p => p.height], ['foot', p => p.foot], ['position', p => p.pos],
+         ['otherPositions', p => p.otherPos.join(' ')], ...stats, ['imageUrl', p => p.photo]]
+      : [['id', p => p.id], ['name', p => p.name], ['club', p => p.club], ['nationality', p => p.nat],
+         ['heightCm', p => p.height], ['foot', p => p.foot], ['position', p => p.pos],
+         ['otherPositions', p => p.otherPos.join(' ')], ...stats];
+    return [cols.map(c => c[0]).join(',') + '\n',
+      ...list.map(p => cols.map(([, f]) => csvCell(f(p))).join(',') + '\n')];
+  }
+
   function columnarText(shown) {
     if (!columnar) {
-      const data = icons ? Engine.toIconsFile(players, source) : Engine.toColumnar(players, source, season);
+      const data = columnarData();
       columnar = { data, index: new Map(players.map((p, i) => [p, i])) };
     }
     const { data, index } = columnar;
@@ -293,7 +329,7 @@
     return '{\n' + lines.join(',\n') + '\n}';
   }
 
-  const plain = ({ search, ...p }) => p;
+  const plain = ({ search, ...p }) => { for (const k of dropped()) delete p[k]; return p; };
 
   function preview() {
     if ($('preview').hidden) return;
@@ -315,13 +351,12 @@
     $('copy').textContent = 'Copy preview';
   }
 
-  const csvLines = list => icons ? Engine.toIconCSVLines(list) : Engine.toCSVLines(list);
+  const csvLines = csvRows;
 
   async function exportAs(kind) {
     const tag = icons ? 'icons' : season;
     if (kind === 'csv') return save(['\ufeff', ...csvLines(players)], 'players-attributes-' + tag + '.csv', 'text/csv');
-    const data = kind !== 'columnar' ? players.map(plain)
-      : icons ? Engine.toIconsFile(players, source) : Engine.toColumnar(players, source, season);
+    const data = kind !== 'columnar' ? players.map(plain) : columnarData();
     const name = kind !== 'columnar' ? 'players-attributes-' + tag + '.json.gz'
       : icons ? 'icon_players.compact.json.gz' : 'players_' + season + '.columnar.json.gz';
     const blob = await new Response(new Blob([JSON.stringify(data)]).stream().pipeThrough(new CompressionStream('gzip'))).blob();
