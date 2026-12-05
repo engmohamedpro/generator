@@ -405,11 +405,11 @@
       return [...r.map((v, i) => v === null && ['height','foot','role'].includes(source.cols[i]) ? p[source.cols[i]] : v), ...extra.map(k => k in p.attrs ? p.attrs[k] : p[k])];
     }) };
   }
-  const ICON_CSV_HEAD = ['id','name','era','nationality','heightCm','foot','weakFoot','position','otherPositions','role','overall','attack','support','defence','goalkeeping', ...ALL, 'estimated', 'born', 'worldCups'];
+  const ICON_CSV_HEAD = ['id','name','era','nationality','heightCm','foot','weakFoot','position','otherPositions','role','overall','attack','support','defence','goalkeeping', ...ALL, 'estimated', 'born', 'worldCups', 'imageUrl'];
   function toIconCSVLines(players) {
     return [ICON_CSV_HEAD.join(',') + '\n', ...players.map(p => [p.id, p.name, p.era, p.nats.join(' / '), p.height, p.foot, p.weakFoot,
       p.pos, p.otherPos.join(' '), p.role, p.overall, p.attack, p.support, p.defence, p.goalkeeping,
-      ...ALL.map(k => p.attrs[k]), p.estimated.join(' '), p.born, (p.worldCups || []).join(' ')].map(csvCell).join(',') + '\n')];
+      ...ALL.map(k => p.attrs[k]), p.estimated.join(' '), p.born, (p.worldCups || []).join(' '), p.photo].map(csvCell).join(',') + '\n')];
   }
 
   /* Columnar game file: one array per field, including one per attribute. */

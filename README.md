@@ -28,7 +28,8 @@ for 12 players who are in the season file, height and foot are copied from it. R
 
 ## Photos
 Season players show the photo links in the season file. No icon photos are included: to add one you have the right to use,
-upload it as `photos/<id>.jpg` (for example `photos/30000100.jpg`), or put its address in the `img` column.
+paste its address after the player's line in `data/icon-images.csv` (`id,name,image_url`), or
+upload it as `photos/<id>.jpg` (for example `photos/30000100.jpg`).
 
 ## What is generated
 - **Overall**: market value on a log curve, corrected for age (veterans are worth less than they can play; young players are priced for their future). No potential rating.

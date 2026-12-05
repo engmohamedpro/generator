@@ -90,6 +90,20 @@
     apply();
   }
 
+  /* Image links for icons: data/icon-images.csv, one "id,name,image_url" line per player.
+     They fill the img column, so the list and every download include them. */
+  async function addIconImages(data) {
+    const response = await fetch('data/icon-images.csv', { cache: 'no-cache' });
+    if (!response.ok) return;
+    const urls = new Map();
+    for (const line of (await response.text()).split(/\r?\n/)) {
+      const id = /^\uFEFF?"?(\d+)/.exec(line), url = /https?:\/\/.*$/.exec(line);
+      if (id && url) urls.set(id[1], url[0].replace(/["',;\s]+$/, ''));
+    }
+    const idAt = data.cols.indexOf('id'), imgAt = data.cols.indexOf('img');
+    for (const row of data.rows) if (urls.has(String(row[idAt]))) row[imgAt] = urls.get(String(row[idAt]));
+  }
+
   async function loadIcons() {
     const mine = ++run;
     $('results').hidden = true; $('progress').hidden = true;
@@ -98,6 +112,7 @@
       const response = await fetch('data/icons.json', { cache: 'no-cache' });
       if (!response.ok) throw new Error('the file could not be downloaded (' + response.status + ').');
       const data = await response.json();
+      await addIconImages(data);
       if (mine !== run) return;
       source = data;
       players = fresh(Engine.readIcons(data).map(Engine.generateIcon));
